@@ -1,0 +1,435 @@
+\documentclass{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault]{FiraSans}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit}
+\usepackage[table]{xcolor}
+\usepackage{adjustbox}
+
+\usepackage[italian]{babel}
+
+\usepackage{listings}
+\usepackage{etoolbox}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+\definecolor{codetext}{RGB}{40,40,40}
+\definecolor{keywordcolor}{RGB}{0,0,180}
+\definecolor{myblue}{RGB}{0,100,200}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small\color{codetext},
+  frame=single,
+  rulecolor=\color{codeframe},
+  keywordstyle=\color{keywordcolor}\bfseries,
+  commentstyle=\color{gray},
+  showstringspaces=false,
+  tabsize=2,
+  language=Python
+}
+
+\usetheme{Madrid}
+\setbeamercolor{structure}{fg=myblue}
+
+\title{Machine learning applicato alla previsione del deficit di pressione di vapore per la gestione delle risorse idriche siciliane}
+\author{Andrea Caltagirone}
+\date{\today}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Indice}
+    \begin{itemize}
+        \item Introduzione al problema
+        \item Metodologia usata
+        \item Risultati sperimentali
+        \item Conclusione
+        \item Ipotesi e sviluppi futuri
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Introduzione al problema}
+Il mondo attuale presenta molte sfide relative al cambiamento climatico. In specifico, questo studio parte da queste constatazioni:
+\begin{itemize}
+    \item La Sicilia è la prima regione in Italia per Superficie Agricola Utilizzata (SAU).
+    \item Il cambiamento climatico in atto espone la Sicilia a fenomeni di siccità sempre più frequenti.
+    \item I conclamati problemi del sistema idrico siciliano aggravano ulteriormente la situazione.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Introduzione al problema}
+Questo studio si propone quindi di:
+\begin{enumerate}
+    \item Valutare le capacità predittive del deficit di pressione di vapore (VPD) di vari modelli di machine learning, un valore fondamentale per la gestione delle risorse idriche in agricoltura.
+    \item Verificare se e quali di essi riescano a raggiungere l'obiettivo preposto, affermando come essi possano essere uno strumento utile nella gestione delle risorse idriche dell'isola.
+\end{enumerate}
+\begin{alertblock}{Perché il VPD?}
+\small Il VPD rappresenta la ``forza'' con cui l'aria ``attira'' l'umidità fuori dalle piante; un aumento di tale misura porta le piante a una situazione di siccità atmosferica anche in presenza di terreno perfettamente bagnato.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Introduzione al problema}
+    \small 
+    L'obiettivo dello studio è l'applicazione e l'estensione dell'approccio di Elbeltagi et al. al microclima siciliano, articolandosi in tre pilastri fondamentali:
+    
+    \vspace{0.4cm}
+    \centering
+    \begin{adjustbox}{max width=\textwidth}
+        \begin{tikzpicture}[
+            node distance=0.5cm,
+            pillar/.style={
+                rectangle,
+                rounded corners=4pt,
+                thick,
+                minimum width=3.7cm,
+                minimum height=4.2cm,
+                text width=3.4cm,
+                align=center,
+                font=\small
+            },
+            p1/.style={draw=myblue, fill=myblue!5},
+            p2/.style={draw=myblue!80!black, fill=myblue!80!black!5},
+            p3/.style={draw=orange!80!black, fill=orange!80!black!5}
+        ]
+
+        \node[pillar, p1] (box1) {
+            {\bfseries\color{myblue} Valutazione Predittiva}
+            \vspace{0.3cm}
+            \begin{center}
+                \scriptsize Creazione del dataset basato sulle serie storiche dei valori di VPD e quantificazione delle capacità degli algoritmi.
+            \end{center}
+        };
+
+        \node[pillar, p2, right=of box1] (box2) {
+            {\bfseries\color{myblue!80!black} Analisi Comparativa}
+            \vspace{0.3cm}
+            \begin{center}
+                \scriptsize Fornitura dei dati come input a diversi modelli di Machine Learning per valutarne la risposta.
+            \end{center}
+        };
+
+        \node[pillar, p3, right=of box2] (box3) {
+            {\bfseries\color{orange!80!black} Utilità Operativa}
+            \vspace{0.3cm}
+            \begin{center}
+                \scriptsize Analisi, confronto e validazione dei risultati per la gestione pratica delle risorse idriche dell'isola.
+            \end{center}
+        };
+
+        \draw[thick, gray!30] ([yshift=-0.2cm]box1.south) -- ([yshift=-0.2cm]box3.south);
+        \fill[gray!50] ([yshift=-0.2cm]box1.south) circle (2pt);
+        \fill[gray!50] ([yshift=-0.2cm]box2.south) circle (2pt);
+        \fill[gray!50] ([yshift=-0.2cm]box3.south) circle (2pt);
+
+        \end{tikzpicture}
+    \end{adjustbox}
+\end{frame}
+
+\begin{frame}{Pipeline metodologica}
+    \centering
+    \begin{adjustbox}{max width=\textwidth, max height=0.82\textheight}
+        \begin{tikzpicture}[
+            node distance=0.6cm,
+            block/.style={
+                rectangle,
+                rounded corners=3pt,
+                draw=myblue,
+                fill=myblue!5,
+                thick,
+                minimum width=6.5cm,
+                minimum height=0.9cm,
+                align=center,
+                font=\small
+            },
+            arrow/.style={
+                -Stealth,
+                thick,
+                draw=myblue!80!black
+            }
+        ]
+
+        \node[block] (step1) {
+            \textbf{1. Raccolta Dati} \\ 
+            \scriptsize Dataset mensili VPD (Rianalisi ERA5 1958--oggi)
+        };
+
+        \node[block, below=of step1] (step2) {
+            \textbf{2. Preparazione e Selezione Lag} \\ 
+            \scriptsize Identificazione mesi influenti tramite funzione PACF
+        };
+
+        \node[block, below=of step2] (step3) {
+            \textbf{3. Configurazione Split} \\ 
+            \scriptsize Creazione dei due dataset: split temporale e split geografico
+        };
+
+        \node[block, below=of step3] (step4) {
+            \textbf{4. Training e Testing} \\ 
+            \scriptsize Applicazione degli 8 modelli sviluppati (6 ML + 2 DL)
+        };
+
+        \node[block, below=of step4] (step5) {
+            \textbf{5. Valutazione delle Performance} \\ 
+            \scriptsize Analisi dei risultati basata su: CC, MAE, RMSE, RAE, RRSE
+        };
+
+        \node[block, below=of step5] (step6) {
+            \textbf{6. Selezione del Modello Migliore} \\ 
+            \scriptsize Scelta dell'algoritmo ottimale per la predizione del VPD
+        };
+
+        \draw[arrow] (step1) -- (step2);
+        \draw[arrow] (step2) -- (step3);
+        \draw[arrow] (step3) -- (step4);
+        \draw[arrow] (step4) -- (step5);
+        \draw[arrow] (step5) -- (step6);
+
+        \end{tikzpicture}
+    \end{adjustbox}
+\end{frame}
+
+\begin{frame}{Materiali e metodi: Datasets}
+    \centering
+    \begin{adjustbox}{max width=\textwidth, max height=0.85\textheight}
+    \begin{tikzpicture}[
+        node distance=0cm,
+
+        box/.style={
+            rectangle, 
+            draw=myblue!80!black, 
+            fill=white, 
+            thick, 
+            text width=10.5cm, 
+            align=left, 
+            inner sep=8pt,
+            font=\small
+        },
+
+        header/.style={
+            font=\bfseries\color{myblue!80!black},
+            margin=0pt
+        },
+
+        dot/.style={
+            circle, 
+            fill=white, 
+            draw=myblue, 
+            thick, 
+            inner sep=1.5pt
+        }
+    ]
+
+    \draw[step=0.5, gray!15, very thin] (-1, -0.5) grid (11, 7.5);
+
+    \node[box] (fonte) at (5, 6.2) {
+        \header{Specifiche della Fonte} \\
+        \scriptsize
+        \begin{itemize}
+            \item \textbf{Provider:} Rianalisi ECMWF ERA5.
+            \item \textbf{Orizzonte Temporale:} 1958 -- oggi (granularità mensile).
+            \item \textbf{Elaborazione:} Formato GRIB processato in Python tramite \texttt{pygrib}.
+        \end{itemize}
+    };
+
+    \node[box, below=0.3cm of fonte] (variabili) {
+        \header{Matrice delle Variabili Meteorologiche Ingeste} \\
+        \scriptsize
+        \begin{itemize}
+            \item \textbf{Termiche:} Temperatura a 2m [2t] e rugiada [2d], temp. superficiale [skt].
+            \item \textbf{Idrologiche:} Evaporazione [e], Precipitazione [tp], Umidità suolo [swvl1].
+            \item \textbf{Radiazione:} Radiazione solare netta [ssr] e Copertura nuvolosa [tcc].
+        \end{itemize}
+    };
+
+    \node[box, below=0.3cm of variabili] (target) {
+        \header{Target (VPD)} \\
+        \scriptsize
+        \begin{itemize}
+            \item \textbf{Calcolo:} Variabile derivata matematicamente da 2t e 2d.
+            \item \textbf{Metodo:} Applicazione della formula standard di saturazione del vapore (non nativa in ERA5).
+        \end{itemize}
+    };
+
+    \draw[myblue!50, thick] (fonte.west) ++(-0.6, 0.5) -- ++(0, -6.5);
+    
+    \node[dot] at ([xshift=-0.6cm]fonte.west) {};
+    \node[dot] at ([xshift=-0.6cm]variabili.west) {};
+    \node[dot] at ([xshift=-0.6cm]target.west) {};
+
+    \end{tikzpicture}
+    \end{adjustbox}
+\end{frame}
+
+\begin{frame}{Caratteristiche delle variabili ERA5}
+Queste sono le caratteristiche delle variabili ottenute dalla rianalisi:\\
+\vspace{0.2cm}
+\centering
+\scriptsize
+\begin{tabular}{lll}
+\toprule
+\textbf{Variabile} & \textbf{Codice ERA5} & \textbf{Unità} \\
+\midrule
+Temperatura a 2m               & 2t    & K \\
+Temperatura di rugiada a 2m    & 2d    & K \\
+Temperatura superficiale       & skt   & K \\
+Evaporazione                   & e     & m \\
+Precipitazione totale          & tp    & m \\
+Radiazione solare netta        & ssr   & J/m$^2$ \\
+Umidità volumetrica del suolo  & swvl1 & m$^3$/m$^3$ \\
+Copertura nuvolosa totale      & tcc   & (0--1) \\
+\bottomrule
+\end{tabular}
+ 
+\vspace{0.4cm}
+\normalsize
+Il VPD è stato calcolato a partire da \textbf{2t} e \textbf{2d} non essendo presente originariamente tra i dati della rianalisi (formula standard di saturazione del vapore).
+\end{frame}
+
+\begin{frame}{Materiali e metodi: Datasets}
+Per ridurre la dimensione del dataset così ottenuto e per ottimizzare le capacità predittive dei modelli successivamente testati, è stata utilizzata la funzione di correlazione parziale (PACF). Essa permette di individuare i mesi che più influenzano il VPD futuro.
+\centering
+\includegraphics[width=0.45\textwidth]{images/Messina.png}
+ 
+\vspace{0.2cm}
+\begin{itemize}
+    \item Lag più influenti: \textbf{1, 10, 11, 12}
+    \item Pattern coerente con una forte stagionalità annuale del VPD
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Materiali e metodi: Split}
+Sono stati creati due dataset effettuando due tipi di split differenti tra training e test set:
+
+\vspace{0.4cm}
+\centering
+\begin{tikzpicture}[
+    node distance=0.5cm and 1.2cm,
+    box/.style={rectangle, rounded corners, draw, fill=green!10,
+                minimum height=1.1cm, minimum width=4.2cm, font=\small,
+                align=center}
+]
+\node[box] (a) {\textbf{Split temporale}\\Train: 1958--2011\\Test: 2012--2025};
+\node[box, right=of a] (b) {\textbf{Split geografico}\\Train: 7 province\\Test: 2 province};
+\end{tikzpicture}
+ 
+\vspace{0.4cm}
+\centering
+\textbf{Obiettivo:} valutare sia la capacità predittiva nel tempo, sia la capacità di generalizzare tra territori diversi.
+\end{frame}
+
+\begin{frame}{Materiali e metodi: Modelli}
+Questo studio analizza le capacità di otto modelli di machine e deep learning di predire con un'accuratezza ottimale i valori mensili del deficit di pressione di vapore (VPD) sulle 3 città metropolitane e i 6 liberi consorzi comunali siciliani.\\
+\vspace{0.3cm}
+\begin{columns}[t]
+\column{0.5\textwidth}
+\textbf{Machine learning}
+\begin{itemize}
+    \item Linear Regression (LR)
+    \item Additive Regression (AR)
+    \item Random SubSpace (RSS)
+    \item Random Forest (RF)
+    \item REPTree
+    \item M5P
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{Deep learning}
+\begin{itemize}
+    \item LSTM
+    \item GRU
+\end{itemize}
+\vspace{0.5cm}
+\textbf{Metriche}: CC, MAE, RMSE, RAE, RRSE
+\end{columns}
+\end{frame}
+
+\begin{frame}{Risultati: Metriche}
+Per comparare i vari modelli tra di loro sono state scelte cinque metriche di comparazione diverse:
+\begin{itemize}
+    \item Coefficiente di correlazione (CC)
+    \item Errore assoluto medio (MAE)
+    \item Errore quadratico medio (RMSE)
+    \item Errore assoluto relativo (RAE)
+    \item Errore quadratico relativo (RRSE)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Risultati: split temporale (test)}
+\centering
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modello} & \textbf{CC} & \textbf{MAE} & \textbf{RMSE} & \textbf{RAE} & \textbf{RRSE} \\
+\midrule
+LR         & 0,9459 & 0,1063 & 0,1560 & 26,60 & 32,46 \\
+REPTree    & 0,9278 & 0,1191 & 0,1829 & 29,80 & 38,05 \\
+M5P        & 0,9344 & 0,1137 & 0,1749 & 28,45 & 36,38 \\
+RSS        & 0,9439 & 0,1066 & 0,1638 & 26,68 & 34,07 \\
+\rowcolor{yellow!20} AR   & 0,9441 & 0,1066 & 0,1633 & 26,68 & 33,97 \\
+\rowcolor{yellow!20} RF   & 0,9460 & 0,1045 & 0,1607 & 26,14 & 33,43 \\
+LSTM       & 0,9436 & 0,2276 & 0,3311 & 27,53 & 33,28 \\
+GRU        & 0,9413 & 0,2235 & 0,3416 & 27,03 & 34,34 \\
+\bottomrule
+\end{tabular}
+ 
+\vspace{0.3cm}
+\normalsize
+\textbf{Additive Regression} e \textbf{Random Forest}: modelli più solidi e costanti.
+\end{frame}
+
+\begin{frame}{Risultati: split geografico (test, media)}
+\centering
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modello} & \textbf{CC} & \textbf{MAE} & \textbf{RMSE} & \textbf{RAE} & \textbf{RRSE} \\
+\midrule
+LR         & 0,9520 & 0,0922 & 0,1290 & 27,51 & 31,94 \\
+REPTree    & 0,9383 & 0,1001 & 0,1449 & 29,69 & 35,78 \\
+M5P        & 0,9480 & 0,0908 & 0,1331 & 26,96 & 32,88 \\
+RSS        & 0,9548 & 0,0879 & 0,1260 & 26,15 & 31,18 \\
+\rowcolor{yellow!20} AR   & 0,9545 & 0,0885 & 0,1270 & 26,32 & 31,39 \\
+\rowcolor{yellow!20} RF   & 0,9602 & 0,0816 & 0,1192 & 24,34 & 29,56 \\
+LSTM       & 0,9650 & 0,1759 & 0,2490 & 22,82 & 26,80 \\
+GRU        & 0,9660 & 0,1681 & 0,2470 & 21,84 & 26,61 \\
+\bottomrule
+\end{tabular}
+ 
+\vspace{0.3cm}
+\normalsize
+Risultati mediamente migliori rispetto allo split temporale, eccetto per RAE di LR.
+\end{frame}
+
+\begin{frame}{Risultati: analisi}
+\begin{itemize}
+    \item Tutti i modelli raggiungono prestazioni soddisfacenti ($CC > 0,93$)
+    \item I modelli di \textbf{deep learning} (LSTM, GRU) mostrano errori assoluti maggiori.
+    \item AR e RF presentano un gap train/test contenuto ma non nullo.
+        \begin{itemize}
+            \item[$\rightarrow$] Margine di miglioramento ancora presente.
+        \end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusioni}
+\begin{itemize}
+    \item L'approccio di Elbeltagi et al. si conferma valido anche per il contesto siciliano.
+    \item \textbf{Additive Regression} e \textbf{Random Forest}: modelli più adatti per la previsione del VPD.
+    \item Risultati utili come base per una gestione idrica predittiva a livello provinciale.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Sviluppi futuri}
+\begin{itemize}
+    \item Approfondire i modelli di deep learning (LSTM, GRU) considerando l'errore assoluto superiore a quello degli altri modelli.
+    \item Passare da dati \textbf{mensili} a dati \textbf{giornalieri} e verificare se ciò possa migliorare i risultati.
+    \item Utilizzare infrastrutture di calcolo più potenti per gestire dataset più granulari come quelli relativi ai dati giornalieri.
+\end{itemize}
+\end{frame}
+\end{document}
